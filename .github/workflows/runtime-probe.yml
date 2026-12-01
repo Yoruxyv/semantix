@@ -1,0 +1,18 @@
+name: Runtime registry probe
+on:
+  push:
+    branches: [investigate/python-runtime-registry]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Inspect official Python images
+        run: |
+          for tag in 3.14.11-slim 3.13-slim; do
+            echo "::group::python:$tag"
+            docker buildx imagetools inspect "docker.io/library/python:$tag" || echo "Registry lookup failed for $tag"
+            echo "::endgroup::"
+          done

@@ -1,6 +1,6 @@
 FROM ghcr.io/astral-sh/uv:0.12.22@sha256:f513a91fc62fe7c17567eee97230dd198e43edb8a9fbecca843714a4358fe1bc AS uv
 
-FROM python:3.14.8-slim@sha256:a2b82f3c48559aa0a8446d9af49826b6e2b2016f4cd2afabfe6013ec53729170 AS builder
+FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS builder
 
 COPY --from=uv /uv /uvx /bin/
 
@@ -17,7 +17,7 @@ RUN uv sync --locked --extra redis --extra mysql --no-dev --no-install-project
 COPY apps/server/app ./app
 RUN uv sync --locked --extra redis --extra mysql --no-dev --no-editable
 
-FROM python:3.14.8-slim@sha256:a2b82f3c48559aa0a8446d9af49826b6e2b2016f4cd2afabfe6013ec53729170 AS runtime
+FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS runtime
 
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -26,6 +26,7 @@ ENV PATH="/app/.venv/bin:$PATH" \
 WORKDIR /app
 
 RUN apt-get update \
+    && apt-get upgrade --yes --no-install-recommends \
     && apt-get install --only-upgrade --yes --no-install-recommends \
         libc-bin \
         libc6 \
