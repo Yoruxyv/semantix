@@ -386,7 +386,7 @@ jobs:
     steps:
       - name: Install disposable build tooling
         working-directory: /
-        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git gcc libc6-dev make tcl
+        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git gcc libc6-dev make tcl fossil
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up uv
@@ -417,7 +417,14 @@ jobs:
           uv run --no-sync python -c "from xml.etree.ElementTree import parse; cases=parse('.cache/sqlite.xml').findall('.//testcase'); assert cases and all(c.find('skipped') is None for c in cases), 'Required SQLite tests skipped'"
           uv run --no-sync python -m examples.sqlite_cache
 
+      - name: Cache pinned SQLite source archives
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/sqlite-archives
+          key: sqlite-archives-v1-${{ hashFiles('ops/ci/sqlite_backport_certification.py') }}
       - name: Verify exact WAL-patched backports and independent wheels
+        env:
+          SQLITE_ARCHIVE_CACHE: /tmp/sqlite-archives
         run: |
           (
             cd ../..

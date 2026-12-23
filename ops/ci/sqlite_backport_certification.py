@@ -19,7 +19,6 @@ import tempfile
 from collections.abc import Callable
 from pathlib import Path
 from typing import cast
-from urllib.request import urlopen
 from xml.etree import ElementTree
 
 TARGETS = (
@@ -45,8 +44,36 @@ TEST_FILES = (
 )
 
 
+def generate_archive(repository: Path, source_id: str, archive: Path) -> None:
+    """Clone once per cold job and export the requested check-in."""
+    # SQLite directs automated clients to Fossil. Recreate the original
+    # sqlite.tar.gz layout locally and enforce the same byte-for-byte pin.
+    if not repository.exists():
+        subprocess.run(
+            ["/usr/bin/fossil", "clone", "https://sqlite.org/src", str(repository)],
+            env=os.environ | {"USER": "ci"},
+            check=True,
+            timeout=480,
+        )
+    subprocess.run(
+        [
+            "/usr/bin/fossil",
+            "tarball",
+            "-R",
+            str(repository),
+            "--name",
+            "sqlite",
+            source_id,
+            str(archive),
+        ],
+        env=os.environ | {"USER": "ci"},
+        check=True,
+        timeout=60,
+    )
+
+
 def source_tree(work: Path, version: str, source_id: str, archive_sha: str) -> Path:
-    """Download and unpack one verified source into an owned temporary directory.
+    """Generate and unpack one verified source into an owned temporary directory.
 
     Args:
         work: Newly created target directory owned by this invocation.
@@ -59,14 +86,15 @@ def source_tree(work: Path, version: str, source_id: str, archive_sha: str) -> P
 
     Raises:
         AssertionError: If source integrity or identity does not match.
-        OSError: If download or filesystem access fails.
+        OSError: If process startup or filesystem access fails.
+        subprocess.SubprocessError: If cloning or archive generation fails or times out.
         tarfile.TarError: If extraction fails, including unsafe archive members.
     """
-    archive = work / "source.tar.gz"
-    with urlopen(
-        f"https://sqlite.org/src/tarball/{source_id}/sqlite.tar.gz", timeout=60
-    ) as response:
-        archive.write_bytes(response.read())
+    cache = Path(os.environ.get("SQLITE_ARCHIVE_CACHE", work))
+    cache.mkdir(parents=True, exist_ok=True)
+    archive = cache / f"{archive_sha}.tar.gz"
+    if not archive.exists():
+        generate_archive(work.parent / "sqlite.fossil", source_id, archive)
     assert hashlib.sha256(archive.read_bytes()).hexdigest() == archive_sha, (
         "Source archive mismatch"
     )
