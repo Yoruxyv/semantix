@@ -34,6 +34,11 @@ MODULES = (
 )
 
 
+@pytest.fixture(autouse=True)
+def isolate_cache(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("SQLITE_ARCHIVE_CACHE", raising=False)
+
+
 def source_archive(
     version: str = "3.44.6", source_id: str = "a" * 64, *, unsafe: bool = False
 ) -> bytes:
@@ -79,12 +84,26 @@ def test_source_integrity_and_safe_extraction(
         "0" * 64 if condition == "checksum" else hashlib.sha256(content).hexdigest()
     )
 
-    def download(url: str, *, timeout: int) -> io.BytesIO:
-        assert url == f"https://sqlite.org/src/tarball/{'a' * 64}/sqlite.tar.gz"
-        assert timeout == 60
-        return io.BytesIO(content)
+    def generate(args: list[str], **kwargs: Any) -> None:
+        assert kwargs["check"] is True
+        assert kwargs["env"]["USER"] == "ci"
+        if args[1] == "clone":
+            assert args[2] == "https://sqlite.org/src"
+            assert kwargs["timeout"] == 480
+            Path(args[3]).touch()
+        else:
+            assert args[1:7] == [
+                "tarball",
+                "-R",
+                str(tmp_path / "sqlite.fossil"),
+                "--name",
+                "sqlite",
+                "a" * 64,
+            ]
+            assert kwargs["timeout"] == 60
+            Path(args[-1]).write_bytes(content)
 
-    monkeypatch.setattr(certification, "urlopen", download)
+    monkeypatch.setattr(certification.subprocess, "run", generate)
     if condition == "valid":
         tree = certification.source_tree(work, "3.44.6", "a" * 64, digest)
         assert tree.joinpath("VERSION").read_text() == "3.44.6"
@@ -98,6 +117,27 @@ def test_source_integrity_and_safe_extraction(
     assert sentinel.read_text() == "preserved"
     if condition == "checksum":
         assert not (work / "source").exists()
+
+
+@pytest.mark.parametrize("corrupt", [False, True])
+def test_cached_source_is_verified_before_extraction(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, corrupt: bool
+) -> None:
+    content = source_archive()
+    digest = hashlib.sha256(content).hexdigest()
+    monkeypatch.setenv("SQLITE_ARCHIVE_CACHE", str(tmp_path))
+    (tmp_path / f"{digest}.tar.gz").write_bytes(b"changed" if corrupt else content)
+    work = tmp_path / "work"
+    work.mkdir()
+    monkeypatch.setattr(
+        certification, "generate_archive", lambda *_: pytest.fail("cache miss")
+    )
+    if corrupt:
+        with pytest.raises(AssertionError, match="Source archive mismatch"):
+            certification.source_tree(work, "3.44.6", "a" * 64, digest)
+        assert not (work / "source").exists()
+    else:
+        assert certification.source_tree(work, "3.44.6", "a" * 64, digest).is_dir()
 
 
 @pytest.mark.parametrize(
@@ -238,9 +278,6 @@ def procedure(
         archives[source_id] = archive
         targets.append((version, source_id, hashlib.sha256(archive).hexdigest()))
 
-    def download(url: str, **kwargs: Any) -> io.BytesIO:
-        return io.BytesIO(archives[url.split("/")[-2]])
-
     def run(args: list[str], **kwargs: Any) -> subprocess.CompletedProcess[bytes]:
         assert kwargs["check"] is True
         commands.append((args, kwargs))
@@ -248,6 +285,10 @@ def procedure(
             dist = Path(args[-1])
             dist.mkdir()
             (dist / "consumer.whl").touch()
+        elif args[1] == "clone":
+            Path(args[-1]).touch()
+        elif args[1] == "tarball":
+            Path(args[-1]).write_bytes(archives[args[-2]])
         elif args[0] == "cc":
             Path(args[args.index("-o") + 1]).write_bytes(b"controlled library")
         elif args[1:3] == ["-m", "pytest"]:
@@ -256,7 +297,6 @@ def procedure(
 
     monkeypatch.setattr(certification.tempfile, "TemporaryDirectory", temporary)
     monkeypatch.setattr(certification, "TARGETS", tuple(targets))
-    monkeypatch.setattr(certification, "urlopen", download)
     monkeypatch.setattr(certification.subprocess, "run", run)
     return package, roots, commands
 
@@ -267,6 +307,8 @@ def test_complete_procedure_preserves_commands_and_cleanup(
     package, roots, commands = procedure
     certification.main()
     pytest_calls = [(args, kwargs) for args, kwargs in commands if "pytest" in args]
+    assert sum(args[1] == "clone" for args, _ in commands) == 1
+    assert sum(args[1] == "tarball" for args, _ in commands) == 2
     assert len(pytest_calls) == 2
     for args, kwargs in pytest_calls:
         assert args[3:-1] == [module.replace(".", "/") + ".py" for module in MODULES]
@@ -291,7 +333,8 @@ def test_complete_procedure_preserves_commands_and_cleanup(
 
 
 @pytest.mark.parametrize(
-    "stage", ["build", "install", "compile", "runtime", "tests", "wheel"]
+    "stage",
+    ["build", "install", "clone", "tarball", "compile", "runtime", "tests", "wheel"],
 )
 @pytest.mark.parametrize("timeout", [False, True])
 def test_subprocess_failures_propagate_and_release_only_owned_temporary_files(
@@ -311,6 +354,8 @@ def test_subprocess_failures_propagate_and_release_only_owned_temporary_files(
         matches = {
             "build": args[1:3] == ["-m", "build"],
             "install": args[:3] == ["uv", "pip", "install"],
+            "clone": args[1] == "clone",
+            "tarball": args[1] == "tarball",
             "compile": args[0] == "cc",
             "runtime": "-c" in args,
             "tests": "pytest" in args,
@@ -406,10 +451,15 @@ def test_download_failure_propagates_and_cleans_temporary_files(
 ) -> None:
     _, roots, commands = procedure
 
-    def download(url: str, **kwargs: Any) -> io.BytesIO:
-        raise error("controlled download failure")
+    execute = certification.subprocess.run
 
-    monkeypatch.setattr(certification, "urlopen", download)
+    def download(args: list[str], **kwargs: Any) -> Any:
+        if args[1] == "clone":
+            raise error("controlled download failure")
+        return execute(args, **kwargs)
+
+    monkeypatch.setattr(certification.subprocess, "run", download)
+
     with pytest.raises(error, match="controlled download failure"):
         certification.main()
     assert not any(args[0] == "cc" for args, _ in commands)
