@@ -1,4 +1,4 @@
-<!-- readme-source-sha256: fae8d5b6f39514be2e21b32fc500c3d31b50477f2af30dd7eac21d6e27f89064 -->
+<!-- readme-source-sha256: bd4b380e93c887424cc8ec4d1ed1f2c97a0bee10de4589c98aa907b1abba2794 -->
 
 <div align="center">
 
@@ -25,8 +25,7 @@
   <a href="README.md">Dokumentasi</a>
 </p>
 
-**semantix-cache** adalah library Python embedded utama dan produk PyPI publik
-pertama yang direncanakan.
+**semantix-cache** adalah library Python embedded utama.
 API 0.1.0 hanya asinkron dan berjalan di dalam proses Python Anda. Tidak
 memerlukan server Semantix, web UI, Docker, atau PostgreSQL.
 
@@ -35,6 +34,24 @@ memerlukan server Semantix, web UI, Docker, atau PostgreSQL.
 | **Python embedded (utama)** | [Contoh dari source](#instalasi-dan-contoh-awal); tanpa Docker atau server resmi |
 | **Backend/dashboard (opsional)** | [Mulai dashboard](#dashboard-opsional--mulai-cepat); aplikasi lokal opsional |
 | **Persistensi PostgreSQL** | [Setup embedded](../../embedded/storage.md#new-postgresql-database) atau [setup dashboard](#opsional-persistensi-postgresql); inisialisasi eksplisit diperlukan |
+
+## Status proyek
+
+Semantix awalnya dikembangkan sebagai proyek belajar pribadi untuk mendalami
+semantic caching, infrastruktur AI, sistem basis data, konkurensi, dan rekayasa
+perangkat lunak.
+
+Alat bantu pemrograman berbasis AI digunakan secara luas dalam implementasi,
+riset, pengujian, dokumentasi, dan peninjauan kode.
+
+Pengembangan aktif dihentikan sementara hingga waktu yang belum ditentukan.
+Repositori ini tetap terbuka untuk umum sebagai bahan pembelajaran, eksperimen,
+dan referensi. Tidak ada jaminan pembaruan, peningkatan versi dependensi,
+perbaikan keamanan, atau dukungan di masa mendatang.
+
+Kesiapan untuk penggunaan produksi belum diverifikasi secara independen.
+Sebelum menerapkan Semantix, tinjau sendiri implementasi, dependensi, keamanan,
+dan kebutuhan operasionalnya.
 
 ## Instalasi dan contoh awal
 
@@ -66,8 +83,7 @@ uv sync --locked
 uv run --no-sync python -m examples.custom_integration
 ```
 
-[Contoh integrasi kustom](../../../packages/cache/examples/custom_integration.py) yang
-dipelihara memakai `AsyncSemanticCache`, `EmbeddingSpace`, dan `MemoryStore` tanpa
+[Contoh integrasi kustom](../../../packages/cache/examples/custom_integration.py) memakai `AsyncSemanticCache`, `EmbeddingSpace`, dan `MemoryStore` tanpa
 API key, Docker, server, atau database. Contoh selesai tanpa output jika berhasil
 dan memunculkan error jika resolve pertama tidak menjalankan generation/write
 atau resolve kedua tidak mengonfirmasi hit dan melewati generation. Vektor
@@ -132,16 +148,20 @@ Tautan backend di bawah menjelaskan persyaratan setup dan rincian sertifikasi le
 
 | Backend | Server/runtime yang didukung | Driver Python | Ketersediaan |
 | --- | --- | --- | --- |
-| [MemoryStore](../../embedded/storage.md#choose-a-store) | In-process, tidak persisten; tanpa database eksternal | Termasuk dalam core minimal; tanpa driver database | Embedded + server/dashboard opsional |
-| [SQLiteStore](../../embedded/storage.md#sqlite-local-file-persistence) | SQLite yang ditautkan ke Python dan mendukung thread: **>=3.51.3, kecuali 3.52.0 yang ditarik**, atau hanya rilis upstream berpatch WAL **3.44.6 / 3.50.7** | `sqlite3` dari standard library Python; tanpa paket driver tambahan | Embedded + server satu proses |
-| [MySQLStore](../../embedded/mysql.md#verified-compatibility) | Runtime: MySQL Community **8.4.x**; tersertifikasi di CI: **8.4.11 / 8.4.12** | `[mysql]`: PyMySQL versi persis **1.2.1, 1.2.2, atau 1.2.3** | Embedded + server resmi |
-| [PgVectorStore](../../embedded/storage.md#verified-postgresql-combinations) | Pasangan PostgreSQL / pgvector terverifikasi: **16.15 / 0.8.7**, **17.10 / 0.8.5**, **18.6 / 0.8.7** | `[pgvector]`: `asyncpg>=0.31,<=0.32.0`; tersertifikasi **0.31.0 / 0.32.0** dalam kombinasi CI yang berbeda | Embedded + server/dashboard opsional |
-| [RedisStore — Redis Open Source](../../embedded/redis.md#supported-versions) | Keluarga versi minor yang diterima dan batas patch minimumnya: **7.4.x >=7.4.11; 8.2.x >=8.2.10; 8.4.x >=8.4.7; 8.6.x >=8.6.7; 8.8.x >=8.8.3; 8.10.x >=8.10.2** | `[redis]`: redis-py versi persis **7.4.1**, versi persis **8.0.1**, atau rilis stabil **8.1.x** | Embedded + server/dashboard opsional |
-| [RedisStore — Valkey](../../embedded/redis.md#valkey-912) | Produk server terpisah; versi persis **Valkey 9.1.2** | RedisStore dan extra `[redis]` yang sama; redis-py **8.1.0** terverifikasi, tanpa dependensi khusus Valkey | Embedded + jalur server/dashboard resmi yang telah divalidasi (lihat di bawah) |
+| [MemoryStore](../../embedded/storage.md#choose-a-store) | In-process, tidak persisten; tanpa database eksternal | Termasuk dalam core minimal; tanpa driver database | Embedded + dashboard |
+| [SQLiteStore](../../embedded/storage.md#sqlite-local-file-persistence) | SQLite yang ditautkan ke Python dan mendukung thread: **>=3.51.3, kecuali 3.52.0 yang ditarik**, atau hanya rilis upstream berpatch WAL **3.44.6 / 3.50.7** | `sqlite3` dari standard library Python; tanpa paket driver tambahan | Embedded + dashboard (native, satu proses) |
+| [MySQLStore](../../embedded/mysql.md#verified-compatibility) | Runtime: MySQL Community **8.4.x**; tersertifikasi di CI: **8.4.11 / 8.4.12** | `[mysql]`: PyMySQL versi persis **1.2.1, 1.2.2, atau 1.2.3** | Embedded + dashboard (native; TLS + setup) |
+| [PgVectorStore](../../embedded/storage.md#verified-postgresql-combinations) | Pasangan PostgreSQL / pgvector terverifikasi: **16.15 / 0.8.7**, **17.10 / 0.8.5**, **18.6 / 0.8.7** | `[pgvector]`: `asyncpg>=0.31,<=0.32.0`; tersertifikasi **0.31.0 / 0.32.0** dalam kombinasi CI yang berbeda | Embedded + dashboard |
+| [RedisStore — Redis Open Source](../../embedded/redis.md#supported-versions) | Keluarga versi minor yang diterima dan batas patch minimumnya: **7.4.x >=7.4.11; 8.2.x >=8.2.10; 8.4.x >=8.4.7; 8.6.x >=8.6.7; 8.8.x >=8.8.3; 8.10.x >=8.10.2** | `[redis]`: redis-py versi persis **7.4.1**, versi persis **8.0.1**, atau rilis stabil **8.1.x** | Embedded + dashboard |
+| [RedisStore — Valkey](../../embedded/redis.md#valkey-912) | Produk server terpisah; versi persis **Valkey 9.1.2** | RedisStore dan extra `[redis]` yang sama; redis-py **8.1.0** terverifikasi, tanpa dependensi khusus Valkey | Embedded + dashboard melalui RedisStore (tervalidasi 9.1.2) |
+
+Dashboard React memakai API FastAPI yang sama untuk kelima backend.
+Lihat [matriks dukungan deployment](../../guides/platform-storage.md#deployment-support-matrix)
+untuk persyaratan inisialisasi dan batasan Compose.
 
 Versi yang **diterima saat runtime** lolos kebijakan kompatibilitas implementasi.
 Kombinasi yang **diverifikasi di CI** adalah target persis yang dijalankan dalam
-pengujian yang dipelihara, sebagaimana tercantum dalam panduan terkait. Penerimaan
+pengujian bawaan, sebagaimana tercantum dalam panduan terkait. Penerimaan
 versi tidak berarti setiap kombinasi server, extension, driver, Python, arsitektur,
 OS, atau layanan terkelola telah diuji. Target PostgreSQL di atas **bukan versi
 minimum runtime**.
@@ -243,7 +263,7 @@ kompatibel dan transisi terkoordinasi; ikuti
 - **API asinkron** — AsyncSemanticCache dengan CachePolicy, CacheResult, dan bukti CacheHit yang eksplisit.
 - **Memory** — MemoryStore terbatas dengan cosine float64 eksak, TTL, dan LRU berdasarkan hit terkonfirmasi.
 - **Persistensi** — PostgreSQL/pgvector opsional dengan inisialisasi schema yang eksplisit.
-- **Ekstensi** — Adapter embedding/generation yang dipelihara serta kontrak integrasi kustom struktural.
+- **Ekstensi** — Adapter embedding/generation bawaan serta kontrak integrasi kustom struktural.
 - **Coalescing** — Cold miss NORMAL secara opt-in dalam satu instance cache dan event loop.
 
 ## Performa embedded
@@ -311,7 +331,7 @@ Penggunaan `AsyncSemanticCache` yang terdokumentasi dicakup oleh
 Contoh hosted provider bersifat opsional, memerlukan kredensial Anda sendiri, dan
 dapat menimbulkan biaya. Mulai dengan workflow MemoryStore tanpa kredensial di atas.
 
-Adapter OpenAI, Gemini, dan Hugging Face yang dipelihara diuji melalui API nyata
+Adapter OpenAI, Gemini, dan Hugging Face bawaan diuji melalui API nyata
 pada **2026-10-05**,
 mencakup embedding, generation, serta alur `AsyncSemanticCache` + MemoryStore
 miss → generate → write → confirmed hit. Generation dilewati pada hit untuk
@@ -346,9 +366,8 @@ client yang dipinjam. Extra HTTP opsional tidak memasang SDK provider. Lihat
 [provider embedded dan integrasi kustom](../../embedded/providers.md) untuk
 konfigurasi dan jalur provider kustom.
 
-API provider berkembang secara independen dari Semantix. Saya berniat menjaga
-integrasi yang dipelihara tetap sesuai; laporan kompatibilitas yang dapat
-direproduksi dan perbaikan terfokus sangat diterima. Jangan sertakan API key,
+API provider dapat berubah. Verifikasi kompatibilitas sebelum digunakan.
+Jangan sertakan API key,
 kredensial, atau respons provider mentah dalam issue, commit, log, atau fixture.
 
 ## Storage embedded
@@ -424,10 +443,10 @@ menjalankan workflow aplikasi tersebut.
 
 | Path | Komponen |
 | --- | --- |
-| `packages/cache/` | Library embedded utama semantix-cache; produk PyPI pertama yang direncanakan |
+| `packages/cache/` | Library embedded utama semantix-cache |
 | `apps/server/` | Server FastAPI resmi yang opsional untuk self-hosting |
 | `apps/web/` | Web/workbench resmi yang opsional untuk memeriksa dan mengevaluasi keputusan cache server |
-| `packages/client/` | HTTP client opsional/referensi semantix-client yang dipelihara; bukan target PyPI rilis pertama |
+| `packages/client/` | HTTP client opsional/referensi semantix-client |
 
 Server/workbench opsional merupakan laboratorium full-stack untuk memeriksa keputusan
 cache, mengevaluasi threshold, dan mengukur kerja provider. Otorisasi namespace dan
@@ -435,14 +454,20 @@ deployment hardened dua replika adalah fitur server, bukan prasyarat embedded.
 Tooling operasional berada di `ops/`; tooling developer di `scripts/`.
 
 <a id="-mulai-cepat"></a>
+<a id="dashboard-opsional--mulai-cepat"></a>
 
-## Dashboard Opsional — Mulai Cepat
+## Jalankan Dashboard Semantix
+
+Dashboard merupakan **aplikasi FastAPI + React opsional**. Library
+Python embedded `semantix-cache` di atas dapat digunakan tanpa server,
+antarmuka browser, maupun Docker. Pilih metode yang sesuai backend storage.
 
 <a id="prasyarat"></a>
 
-Instal Git, Python 3.11–3.14, dan Docker Desktop atau Docker CLI/Engine 23+
-(API 1.42+) dengan Compose 2.20+. Jalankan engine Docker lokal. Python pada host
-hanya diperlukan launcher development; dependency backend tetap di Docker.
+Instal Git dan Docker Desktop atau Docker CLI/Engine 23+ (API 1.42+)
+dengan Compose 2.20+, lalu jalankan engine Docker lokal. Instal Python
+3.11–3.14 pada host hanya jika memakai launcher Python; Compose langsung
+tidak memerlukannya. Dependency backend tetap berada di Docker.
 
 <a id="1-clone-repository"></a>
 
@@ -475,29 +500,63 @@ TRUSTED_PROXY_CIDRS=[]
 MAX_REQUEST_BODY_BYTES=65536
 ```
 
+### Pilih metode deployment dashboard
+
+| Backend cache | Compose development langsung | `dev.py` | Server native |
+| --- | --- | --- | --- |
+| `memory` | Ya | Ya | Ya |
+| `pgvector` | Ya, setelah setup eksplisit | Ya, setup aman untuk volume baru yang dimiliki | Ya, dengan setup operator |
+| `redis` | Ya, setelah inisialisasi eksplisit | Ya, setup aman untuk volume baru yang dimiliki | Ya, dengan setup operator |
+| `sqlite` | Tidak dikonfigurasi | Ditolak | Ya, satu proses dan disk lokal tepercaya |
+| `mysql` | Belum tersertifikasi | Ditolak | Ya, TLS terverifikasi dan setup eksplisit |
+
+Valkey menggunakan `CACHE_BACKEND=redis`, bukan pilihan dashboard baru.
+Matriks ini menjelaskan **kapabilitas server dan jalur development**, bukan
+sertifikasi produksi. Compose hardened saat ini memakai PostgreSQL.
+Lihat [panduan pemilihan storage](../../guides/platform-storage.md#deployment-support-matrix).
+
 <a id="3-jalankan-stack-development-lengkap"></a>
 
-Lalu mulai dashboard:
+**Opsi 1: Docker Compose langsung** (Docker saja, konfigurasi memory di atas):
+
+```bash
+docker compose -f docker-compose.dev.yml up --build -d --wait --wait-timeout 120 backend frontend
+```
+
+**Opsi 2: Launcher development Python** (Python 3.11–3.14 pada host):
 
 ```bash
 python scripts/dev.py up
 ```
 
-Atau gunakan `uv run --no-project scripts/dev.py up`. Launcher menunggu readiness
-backend sebelum memulai frontend; konfigurasi ini tidak memerlukan database atau
-API key provider. Build pertama dapat mengunduh image dan dependency.
+Atau jalankan `uv run --no-project scripts/dev.py up`. Launcher ini memakai
+Docker Compose dan memeriksa kepemilikan storage serta readiness.
+Contoh memory/mock tidak memerlukan database eksternal atau API key.
+
+**Opsi 3: Server native**, khususnya SQLite atau MySQL, memerlukan
+konfigurasi environment dan inisialisasi storage terpisah. Gunakan
+[instruksi setup native](guides/getting-started.md#server-native-sqlite-atau-mysql)
+dan [panduan storage server](../../guides/platform-storage.md).
+
+Build Docker pertama dapat mengunduh image dan dependency.
 
 <a id="4-buka-aplikasi"></a>
 
 Buka **<http://localhost:4173>** (atau URL yang dicetak untuk port pilihan Anda).
+Di Monitor, kirim prompt baru dua kali dengan mode Normal dan namespace yang
+sama. Pada cache kosong, hasil pertama seharusnya miss dan yang kedua hit.
 Respons mock hanyalah contoh deterministik; cache memory/data sesi hilang saat
 backend dimulai ulang. Autentikasi dinonaktifkan hanya untuk **penggunaan lokal
 tepercaya**; jangan mengekspos stack development ini ke publik.
 
-Untuk [provider lain](guides/providers.md), storage persisten, atau startup
-langsung hanya dengan Docker, ikuti [Getting started](guides/getting-started.md#development-lokal), termasuk
+Untuk [provider lain](guides/providers.md), inisialisasi storage,
+variabel environment, dan perintah operasional, ikuti
+[panduan Getting Started](guides/getting-started.md), termasuk
 [kredensial/setup PostgreSQL](guides/getting-started.md#kredensial-runtime-postgresql)
-dan [Compose langsung lanjutan](guides/getting-started.md#lanjutan-docker-compose-langsung).
+dan [operasi Compose langsung](guides/getting-started.md#operasi-docker).
+Untuk OpenAI asli dengan PostgreSQL persisten, baca
+[panduan PostgreSQL + OpenAI](guides/getting-started.md#postgresql--openai-panduan-compose-langsung)
+sebelum menjalankan aplikasi.
 
 <details>
 <summary>Server/workbench opsional: tur, setup Docker, dan bukti deployment</summary>
@@ -598,7 +657,8 @@ docker compose -f docker-compose.dev.yml logs -f backend
 docker compose -f docker-compose.dev.yml down
 ```
 
-`down` tetap mempertahankan named volume. Menambahkan `--volumes` akan menghapus data PostgreSQL lokal.
+`down` mempertahankan named volume. Jangan menambahkan `--volumes` untuk pembersihan
+rutin karena akan menghapus data volume PostgreSQL maupun Redis.
 
 #### Opsional: persistensi PostgreSQL
 
@@ -765,8 +825,7 @@ Ini adalah satu pengukuran bertanggal, bukan jaminan performa. Lihat [Benchmarki
 </details>
 
 Gunakan semantix-client dengan server Semantix kompatibel yang sudah berjalan.
-Paket ini tetap dipelihara, bukan target PyPI rilis pertama, dan tidak menyediakan
-engine embedded.
+Paket ini tidak menyediakan engine embedded.
 
 ### HTTP client referensi
 
@@ -797,7 +856,7 @@ print(result.response, result.cache_hit)
 | Mulai di sini | Gunakan untuk |
 | --- | --- |
 | [Panduan paket cache](../../../packages/cache/README.md) | Quick start embedded, kebijakan, kepemilikan, dan kompatibilitas kanonis |
-| [Provider embedded](../../embedded/providers.md) | Adapter yang dipelihara dan embedding/generation kustom |
+| [Provider embedded](../../embedded/providers.md) | Adapter bawaan dan embedding/generation kustom |
 | [Identitas konteks dan migrasi](../../embedded/context-identity-and-migration.md) | Scope eksplisit, identitas model/tenant/knowledge/output, revisi embedding, dan migrasi aman |
 | [Storage embedded](../../embedded/storage.md) | Memory, SQLite, MySQL, PostgreSQL, Redis, Valkey, dan database milik pengguna |
 | [Contoh](../../../packages/cache/examples/) | Generation dan store yang dikendalikan aplikasi |
@@ -847,10 +906,8 @@ semantix/
 ```
 
 `apps/server` adalah aplikasi FastAPI resmi untuk self-hosting; `apps/web` adalah
-web/workbench resmi. `packages/cache` berisi library utama **semantix-cache**,
-distribusi PyPI publik pertama yang direncanakan. `packages/client` berisi HTTP
-client opsional/referensi **semantix-client** yang tetap dipelihara dan saat ini
-tidak diwajibkan untuk rilis publik pertama tersebut. `ops` berisi tooling
+web/workbench resmi. `packages/cache` berisi library utama **semantix-cache**.
+`packages/client` berisi HTTP client referensi **semantix-client**. `ops` berisi tooling
 operasional, sedangkan `scripts` berisi tooling repository/developer.
 
 Backend dan frontend menggunakan kepemilikan feature-first. Lihat [Architecture](reference/architecture.md) untuk alur runtime dan batas paket.

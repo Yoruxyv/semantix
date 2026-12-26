@@ -4,7 +4,9 @@
 
 # Berkontribusi pada Semantix
 
-Terima kasih telah meluangkan waktu untuk meningkatkan Semantix.
+Pengembangan aktif dijeda tanpa batas waktu. Panduan ini tetap tersedia untuk
+eksperimen mandiri dan fork. Tidak ada jaminan tanggapan, peninjauan kontribusi,
+penggabungan perubahan, atau rilis.
 
 Semantix adalah laboratorium semantic-cache local-first yang dibangun untuk membuat keputusan cache, perilaku provider, latency, dan trade-off kualitas dapat diamati. Kontribusi harus mempertahankan tujuan tersebut: perilaku harus tetap dapat diinspeksi, konfigurasi harus tetap eksplisit, dan klaim performance harus tetap dapat direproduksi.
 
@@ -374,8 +376,6 @@ Pull request yang baik harus menjelaskan:
 Gunakan squash merge agar history `main` final berisi satu focused commit untuk setiap pull request.
 
 Screenshot dianjurkan untuk perubahan frontend yang terlihat. Output benchmark yang dapat direproduksi diperlukan untuk klaim performance.
-
-Draft pull request diperbolehkan untuk mendapatkan architectural feedback lebih awal.
 
 ## Kontribusi dengan bantuan AI
 

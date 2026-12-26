@@ -23,8 +23,7 @@
   <a href="docs/README.md">Documentation</a>
 </p>
 
-**semantix-cache** is the primary embedded Python library and the intended first
-public PyPI product. Its 0.1.0 API is async-only and runs in your Python process.
+**semantix-cache** is the primary embedded Python library. Its 0.1.0 API is async-only and runs in your Python process.
 No Semantix server, web UI, Docker or PostgreSQL is required.
 
 | Use Semantix | Start here |
@@ -32,6 +31,23 @@ No Semantix server, web UI, Docker or PostgreSQL is required.
 | **Embedded Python (primary)** | [Source quick start](#install-and-run); no Docker or official server |
 | **Backend/dashboard (optional)** | [Dashboard quick start](#optional-dashboard--quick-start); optional local application |
 | **PostgreSQL persistence** | [Embedded setup](docs/embedded/storage.md#new-postgresql-database) or [dashboard setup](#optional-postgresql-persistence); explicit initialization required |
+
+## Project status
+
+Semantix was originally developed as a personal learning project to explore
+semantic caching, AI infrastructure, database systems, concurrency and
+software engineering.
+
+Development involved extensive use of AI-assisted coding tools for
+implementation, research, testing, documentation and review.
+
+Active development is indefinitely paused. This repository remains publicly
+available for educational purposes, experimentation and reference. Future
+updates, dependency upgrades, security patches and support are not guaranteed.
+
+Production readiness has not been independently established. Anyone considering
+deployment should independently review the implementation, dependencies,
+security and operational requirements.
 
 ## Install and run
 
@@ -63,7 +79,7 @@ uv sync --locked
 uv run --no-sync python -m examples.custom_integration
 ```
 
-The maintained [custom integration example](packages/cache/examples/custom_integration.py)
+The bundled [custom integration example](packages/cache/examples/custom_integration.py)
 uses `AsyncSemanticCache`, `EmbeddingSpace` and `MemoryStore` with no API key,
 Docker, server or database. It exits silently on success and raises if the first
 resolve does not generate/write or the second does not confirm a hit and skip
@@ -128,15 +144,19 @@ Backend links below lead to setup requirements and complete certification detail
 
 | Backend | Supported server/runtime | Python driver | Availability |
 | --- | --- | --- | --- |
-| [MemoryStore](docs/embedded/storage.md#choose-a-store) | In-process, non-durable; no external database | Included in the minimal core; no database driver | Embedded + optional server/dashboard |
-| [SQLiteStore](docs/embedded/storage.md#sqlite-local-file-persistence) | Thread-capable linked SQLite **>=3.51.3, except withdrawn 3.52.0**, or exact upstream WAL-patched **3.44.6 / 3.50.7** | Python's standard-library `sqlite3`; no extra driver package | Embedded + single-process server |
-| [MySQLStore](docs/embedded/mysql.md#verified-compatibility) | Runtime: MySQL Community **8.4.x**; CI-certified: **8.4.11 / 8.4.12** | `[mysql]`: exact PyMySQL **1.2.1, 1.2.2 or 1.2.3** | Embedded + official server |
-| [PgVectorStore](docs/embedded/storage.md#verified-postgresql-combinations) | Verified PostgreSQL / pgvector: **16.15 / 0.8.7**, **17.10 / 0.8.5**, **18.6 / 0.8.7** | `[pgvector]`: `asyncpg>=0.31,<=0.32.0`; certified **0.31.0 / 0.32.0** in different CI combinations | Embedded + optional server/dashboard |
-| [RedisStore — Redis Open Source](docs/embedded/redis.md#supported-versions) | Admitted minor families and patch floors: **7.4.x >=7.4.11; 8.2.x >=8.2.10; 8.4.x >=8.4.7; 8.6.x >=8.6.7; 8.8.x >=8.8.3; 8.10.x >=8.10.2** | `[redis]`: exact redis-py **7.4.1**, exact **8.0.1**, or stable **8.1.x** | Embedded + optional server/dashboard |
-| [RedisStore — Valkey](docs/embedded/redis.md#valkey-912) | Separate server product; exact **Valkey 9.1.2** | Same RedisStore and `[redis]` extra; verified redis-py **8.1.0**, no Valkey-specific dependency | Embedded + validated official server/dashboard path (see below) |
+| [MemoryStore](docs/embedded/storage.md#choose-a-store) | In-process, non-durable; no external database | Included in the minimal core; no database driver | Embedded + dashboard |
+| [SQLiteStore](docs/embedded/storage.md#sqlite-local-file-persistence) | Thread-capable linked SQLite **>=3.51.3, except withdrawn 3.52.0**, or exact upstream WAL-patched **3.44.6 / 3.50.7** | Python's standard-library `sqlite3`; no extra driver package | Embedded + dashboard (native, single-process) |
+| [MySQLStore](docs/embedded/mysql.md#verified-compatibility) | Runtime: MySQL Community **8.4.x**; CI-certified: **8.4.11 / 8.4.12** | `[mysql]`: exact PyMySQL **1.2.1, 1.2.2 or 1.2.3** | Embedded + dashboard (native; TLS + setup) |
+| [PgVectorStore](docs/embedded/storage.md#verified-postgresql-combinations) | Verified PostgreSQL / pgvector: **16.15 / 0.8.7**, **17.10 / 0.8.5**, **18.6 / 0.8.7** | `[pgvector]`: `asyncpg>=0.31,<=0.32.0`; certified **0.31.0 / 0.32.0** in different CI combinations | Embedded + dashboard |
+| [RedisStore — Redis Open Source](docs/embedded/redis.md#supported-versions) | Admitted minor families and patch floors: **7.4.x >=7.4.11; 8.2.x >=8.2.10; 8.4.x >=8.4.7; 8.6.x >=8.6.7; 8.8.x >=8.8.3; 8.10.x >=8.10.2** | `[redis]`: exact redis-py **7.4.1**, exact **8.0.1**, or stable **8.1.x** | Embedded + dashboard |
+| [RedisStore — Valkey](docs/embedded/redis.md#valkey-912) | Separate server product; exact **Valkey 9.1.2** | Same RedisStore and `[redis]` extra; verified redis-py **8.1.0**, no Valkey-specific dependency | Embedded + dashboard via RedisStore (validated 9.1.2) |
+
+The React dashboard uses the same FastAPI endpoints for all five backends.
+See the [deployment support matrix](docs/guides/platform-storage.md#deployment-support-matrix)
+for initialization requirements and Compose limitations.
 
 **Runtime-admitted** versions pass the implementation's compatibility policy.
-**CI-verified** combinations are the exact targets exercised in maintained tests,
+**CI-verified** combinations are the exact targets exercised in repository tests,
 listed in the linked guides. Admission does not mean every server, extension,
 driver, Python, architecture, OS or managed-service combination has been tested.
 The PostgreSQL targets above are **not runtime minimum versions**.
@@ -239,7 +259,7 @@ isolation and a coordinated transition; follow the
 - **Async API** — AsyncSemanticCache with explicit CachePolicy, CacheResult and CacheHit evidence.
 - **Memory** — Bounded MemoryStore with exact float64 cosine scoring, TTL and confirmed-hit LRU.
 - **Persistence** — Optional PostgreSQL/pgvector with explicit schema initialization.
-- **Extensions** — Maintained embedding/generation adapters and structural custom integration ports.
+- **Extensions** — Bundled embedding/generation adapters and structural custom integration ports.
 - **Coalescing** — Opt-in NORMAL cold misses within one cache instance and event loop.
 
 ## Performance
@@ -305,7 +325,7 @@ Documented `AsyncSemanticCache` usage is covered by the package's
 Hosted provider examples are optional, require your own credentials and may incur
 charges. Start with the credential-free MemoryStore workflow above.
 
-The maintained OpenAI, Gemini, and Hugging Face adapters were exercised against
+The bundled OpenAI, Gemini, and Hugging Face adapters were exercised against
 real provider APIs on **2026-10-05**, including embedding, generation, and an
 `AsyncSemanticCache` + MemoryStore miss → generate → write → confirmed-hit flow.
 Generation was skipped on the repeated-prompt hit; the checks cover the models
@@ -337,9 +357,8 @@ client. The optional HTTP extras do not install provider SDKs. See
 [embedded providers and custom integrations](docs/embedded/providers.md) for
 configuration and the custom-provider path.
 
-Provider APIs evolve independently of Semantix. I intend to keep the maintained
-integrations current; reproducible compatibility reports and focused fixes are
-welcome. Never include API keys, credentials, or raw provider responses in issues,
+Provider APIs evolve independently of Semantix. Verify compatibility before use.
+Never include API keys, credentials, or raw provider responses in issues,
 commits, logs, or fixtures.
 
 ## Storage
@@ -403,10 +422,10 @@ around their final approved text; Semantix does not run those application workfl
 
 | Path | Component |
 | --- | --- |
-| `packages/cache/` | Primary semantix-cache embedded library; first intended PyPI product |
+| `packages/cache/` | Primary semantix-cache embedded library |
 | `apps/server/` | Optional official self-hosted FastAPI server |
 | `apps/web/` | Optional official web/workbench for inspecting and evaluating server cache decisions |
-| `packages/client/` | Maintained optional/reference semantix-client HTTP client; not a first-release PyPI target |
+| `packages/client/` | Bundled optional/reference semantix-client HTTP client |
 
 The optional server/workbench is a full-stack laboratory for inspecting cache
 decisions, evaluating thresholds and measuring provider work. Its namespace-scoped
@@ -414,14 +433,20 @@ authorization and hardened two-replica deployment are server features, not embed
 prerequisites. Operational tooling lives in `ops/`; developer tooling in `scripts/`.
 
 <a id="-quick-start"></a>
+<a id="optional-dashboard--quick-start"></a>
 
-## Optional Dashboard — Quick Start
+## Run the Semantix Dashboard
+
+The dashboard is an **optional FastAPI + React application**. The embedded
+`semantix-cache` Python library above works without this server, browser UI
+or Docker. Choose the dashboard setup that matches your storage backend.
 
 <a id="requirements"></a>
 
-Install Git, Python 3.11–3.14, and Docker Desktop or Docker CLI/Engine 23+
-(API 1.42+) with Compose 2.20+. Start the local Docker engine. Host Python is
-only needed for the development launcher; backend dependencies stay in Docker.
+Install Git and Docker Desktop or Docker CLI/Engine 23+ (API 1.42+)
+with Compose 2.20+, then start the local Docker engine. Install host
+Python 3.11–3.14 only if you use the Python development launcher; direct
+Compose does not need it. Backend dependencies stay in Docker.
 
 <a id="1-clone-the-repository"></a>
 
@@ -454,29 +479,63 @@ TRUSTED_PROXY_CIDRS=[]
 MAX_REQUEST_BODY_BYTES=65536
 ```
 
+### Choose the dashboard deployment path
+
+| Cache backend | Direct development Compose | `dev.py` | Native server |
+| --- | --- | --- | --- |
+| `memory` | Yes | Yes | Yes |
+| `pgvector` | Yes, after explicit setup | Yes, guarded setup for new owned volumes | Yes, with operator setup |
+| `redis` | Yes, after explicit initialization | Yes, guarded setup for new owned volumes | Yes, with operator setup |
+| `sqlite` | Not configured | Rejected | Yes, single process and trusted local disk |
+| `mysql` | Not certified | Rejected | Yes, verified TLS and explicit setup |
+
+Valkey uses `CACHE_BACKEND=redis`; it is not a separate dashboard selection.
+This matrix describes **server capability and development paths**, not a
+production certification. The existing hardened Compose stack uses PostgreSQL.
+See the [storage decision guide](docs/guides/platform-storage.md#deployment-support-matrix).
+
 <a id="3-start-the-complete-development-stack"></a>
 
-Then start the dashboard:
+**Option 1: Docker Compose directly** (Docker-only, memory configuration above):
+
+```bash
+docker compose -f docker-compose.dev.yml up --build -d --wait --wait-timeout 120 backend frontend
+```
+
+**Option 2: Python development launcher** (requires host Python 3.11–3.14):
 
 ```bash
 python scripts/dev.py up
 ```
 
-Or use `uv run --no-project scripts/dev.py up`. The launcher waits for backend
-readiness before starting the frontend; this configuration needs no database or
-provider API key. The first build can download images and dependencies.
+Or run `uv run --no-project scripts/dev.py up`. This launcher uses Docker
+Compose internally and checks storage ownership and readiness. Neither
+command needs an external database or API key for the memory/mock example.
+
+**Option 3: Native server**, particularly for SQLite or MySQL, requires
+separate environment configuration and explicit storage initialization.
+Use the [native setup instructions](docs/guides/getting-started.md#native-server-sqlite-or-mysql)
+and the [server storage guide](docs/guides/platform-storage.md).
+
+The first Docker build may download images and dependencies.
 
 <a id="4-open-the-application"></a>
 
 Open **<http://localhost:4173>** (or the URL printed for your configured ports).
+In Monitor, submit a new prompt twice in Normal mode in the same namespace.
+On an empty cache, expect a miss followed by a hit.
 Mock responses are deterministic examples; memory cache/session data disappear
 when the backend restarts. Authentication is disabled for **trusted local
 use only**; never expose this development stack publicly.
 
-For [other providers](docs/guides/providers.md), persistent storage, or direct
-Docker-only startup, follow [Getting started](docs/guides/getting-started.md#local-development), including
+For [other providers](docs/guides/providers.md), storage initialization,
+environment variables and operational commands, follow the
+[Getting Started guide](docs/guides/getting-started.md), including
 [PostgreSQL credentials/setup](docs/guides/getting-started.md#postgresql-runtime-credentials)
-and [advanced direct Compose](docs/guides/getting-started.md#advanced-direct-docker-compose).
+and [direct Compose operations](docs/guides/getting-started.md#docker-operations).
+For real OpenAI providers with PostgreSQL persistence, use the
+[PostgreSQL + OpenAI walkthrough](docs/guides/getting-started.md#postgresql--openai-direct-compose-walkthrough)
+before launching the application.
 
 <details>
 <summary>Optional server/workbench: tour, Docker setup and deployment evidence</summary>
@@ -574,8 +633,8 @@ docker compose -f docker-compose.dev.yml logs -f backend
 docker compose -f docker-compose.dev.yml down
 ```
 
-`down` keeps named volumes. Adding `--volumes` deletes the local PostgreSQL
-data.
+`down` keeps named volumes. Adding `--volumes` deletes local PostgreSQL
+and Redis volume data. Never use it as routine cleanup.
 
 #### Optional: PostgreSQL persistence
 
@@ -768,8 +827,7 @@ limitations.
 </details>
 
 Use semantix-client only with an already-running compatible Semantix server.
-It remains maintained, is not a first-release PyPI target, and does not provide
-the embedded engine.
+It does not provide the embedded engine.
 
 ### Reference HTTP client
 
@@ -799,7 +857,7 @@ The [documentation index](docs/README.md) separates embedded and server guides.
 | Start here | Use it for |
 | --- | --- |
 | [Cache package guide](packages/cache/README.md) | Embedded quick start, policies, ownership and canonical compatibility |
-| [Embedded providers](docs/embedded/providers.md) | Maintained adapters and custom embedding/generation |
+| [Embedded providers](docs/embedded/providers.md) | Bundled adapters and custom embedding/generation |
 | [Context identity and migration](docs/embedded/context-identity-and-migration.md) | Explicit scopes, embedding revisions and safe migration |
 | [Embedded storage](docs/embedded/storage.md) | Memory, SQLite, MySQL, PostgreSQL, Redis, Valkey and user-owned databases |
 | [Examples](packages/cache/examples/) | Application-controlled generation and stores |
@@ -850,9 +908,9 @@ semantix/
 
 `apps/server` is the official self-hosted FastAPI application; `apps/web` is
 the official web/workbench. `packages/cache` contains the primary reusable
-**semantix-cache** library, the intended first public PyPI distribution.
-`packages/client` contains the maintained optional/reference **semantix-client**
-HTTP client, which is not currently required for that first release. `ops` holds
+**semantix-cache** library.
+`packages/client` contains the bundled optional/reference **semantix-client**
+HTTP client. `ops` holds
 operational tooling and `scripts` holds repository/developer tooling.
 
 The backend and frontend use feature-first ownership. See

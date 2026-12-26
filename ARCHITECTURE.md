@@ -95,7 +95,7 @@ similarity, match, provider-call, and latency evidence.
 | `apps/server/` | Official self-hosted FastAPI application |
 | `apps/web/` | Official web/workbench application |
 | `packages/cache/` | Primary reusable semantix-cache library |
-| `packages/client/` | Maintained optional/reference semantix-client HTTP client |
+| `packages/client/` | Optional reference semantix-client HTTP client |
 | `ops/` | Operational and deployment tooling |
 | `scripts/` | Repository and developer tooling |
 

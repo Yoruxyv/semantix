@@ -1,5 +1,10 @@
 version: 2
 
+# Routine version PRs are paused alongside active development. Remove all eight
+# open-pull-requests-limit lines to restore the previous GitHub defaults.
+# The policy below describes active development. During the pause, keep alerts
+# enabled and disable automatic security PRs separately in GitHub settings.
+
 # Dependabot policy
 # -----------------
 # Semantix separates routine dependency maintenance from security remediation.
@@ -39,6 +44,7 @@ updates:
   #
   # Routine patch/minor updates join the monthly semantix-routine PR.
   - package-ecosystem: github-actions
+    open-pull-requests-limit: 0
     directory: /
     patterns:
       - "*"
@@ -53,6 +59,7 @@ updates:
   # Container dependencies referenced from repository-root Docker Compose
   # configuration.
   - package-ecosystem: docker-compose
+    open-pull-requests-limit: 0
     directory: /
     patterns:
       - "*"
@@ -66,6 +73,7 @@ updates:
 
   # Backend container images, including the Python and uv build images.
   - package-ecosystem: docker
+    open-pull-requests-limit: 0
     directory: /apps/server
     patterns:
       - "*"
@@ -79,6 +87,7 @@ updates:
 
   # Frontend container images, including Node.js and Nginx.
   - package-ecosystem: docker
+    open-pull-requests-limit: 0
     directory: /apps/web
     patterns:
       - "*"
@@ -95,6 +104,7 @@ updates:
   # The backend is managed with pyproject.toml + uv.lock, so use Dependabot's
   # native uv ecosystem rather than treating the project as a pip-only project.
   - package-ecosystem: uv
+    open-pull-requests-limit: 0
     directory: /apps/server
     patterns:
       - "*"
@@ -112,6 +122,7 @@ updates:
   # monitoring independent from the backend package contents while sharing the
   # same monthly routine-update PR.
   - package-ecosystem: uv
+    open-pull-requests-limit: 0
     directory: /packages/client
     patterns:
       - "*"
@@ -125,6 +136,7 @@ updates:
 
   # Embedded semantic-cache Python dependencies.
   - package-ecosystem: uv
+    open-pull-requests-limit: 0
     directory: /packages/cache
     patterns:
       - "*"
@@ -138,6 +150,7 @@ updates:
 
   # Frontend npm dependencies from package.json/package-lock.json.
   - package-ecosystem: npm
+    open-pull-requests-limit: 0
     directory: /apps/web
     patterns:
       - "*"

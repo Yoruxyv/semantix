@@ -5,7 +5,7 @@ server Semantix. [README utama](README.ID.md) menjelaskan jalur instalasi 0.1.0
 yang belum diterbitkan dan contoh MemoryStore tanpa kredensial.
 
 Server/workbench resmi bersifat opsional. semantix-client adalah HTTP client
-referensi yang dipelihara untuk server tersebut, bukan target PyPI publik pertama.
+referensi untuk server tersebut.
 
 Pilih jalur: [caching Python embedded](#library-python-embedded),
 [produk HTTP opsional](#serverworkbench-dan-http-client-opsional),
@@ -22,7 +22,7 @@ di [operations/](../../operations/).
 | Panduan | Gunakan untuk |
 | --- | --- |
 | [Paket cache](../../../packages/cache/README.md) | Penggunaan awal, kebijakan, hasil, lifecycle, dan kompatibilitas 0.1.x kanonis |
-| [Provider embedded](../../embedded/providers.md) | Adapter yang dipelihara, extra opsional, dan embedding/generation kustom |
+| [Provider embedded](../../embedded/providers.md) | Adapter bawaan, extra opsional, dan embedding/generation kustom |
 | [Verifikasi provider live (Inggris)](../../operations/provider-live-verification.md) | Receipt provider embedded opt-in, scope model/source yang tepat, cleanup, dan batas bukti |
 | [Identitas konteks dan migrasi](../../embedded/context-identity-and-migration.md) | Scope eksplisit, revisi embedding, contoh offline, dan migrasi aman |
 | [Storage embedded](../../embedded/storage.md) | Memory, SQLite, MySQL, PostgreSQL/pgvector, Redis, dan database milik aplikasi |

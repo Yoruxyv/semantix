@@ -18,22 +18,17 @@ unknown images, digest drift, and approvals that omit a supported platform.
 
 ## Image updates
 
-Dependabot checks Docker, GitHub Actions, Python, and npm dependencies every
-Monday at 04:00 UTC. It opens reviewable pull requests and never auto-merges
-them. Routine minor and patch updates are grouped by ecosystem and dependency
-type. Version-update queues are capped at one GitHub Actions pull request and
-two pull requests for each language package ecosystem.
+Routine version PRs are paused alongside active development. The
+[monthly schedule and Dependabot group](../../.github/dependabot.yml) remain
+in place. To resume, remove `open-pull-requests-limit: 0` from all eight
+`updates` entries. The previous configuration used GitHub’s default limits
+without specifying a number.
 
-Major upgrades are handled manually so runtime declarations, CI, documentation,
-and compatibility checks move together. Routine Docker version pull requests
-are disabled because image updates must also change the reviewed multi-platform
-digest in the approved-image manifest. Dependabot security updates remain
-enabled and are reviewed as soon as they are published.
-
-Automatic Dependabot rebases are disabled to avoid rerunning the full quality
-workflow after every unrelated merge. Update a dependency branch once, after
-its preceding changes are merged, by commenting `@dependabot rebase` on the
-pull request before final review.
+To stop automated security PRs, a repository administrator must separately
+disable **Dependabot security updates** under **Settings → Advanced Security**
+on GitHub. Keep **Dependency graph** and **Dependabot alerts** enabled for
+visibility. Check auto-triage rules for any actions that open PRs. Version
+PR limits do not change these settings or close existing PRs.
 
 For an image update:
 
@@ -44,10 +39,8 @@ For an image update:
 5. Require the complete `Quality gate`, including both platform builds and
    security scans.
 
-Review routine digest updates weekly. Review publisher security advisories as
-soon as they are published and prioritize an emergency digest update when an
-actively exploitable issue affects Semantix. Digest-update pull requests are
-never exempt from normal quality checks.
+Before deployment, check publisher advisories for the pinned versions.
+Digest updates remain subject to the normal quality checks.
 
 ## Security checks
 

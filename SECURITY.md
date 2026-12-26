@@ -8,12 +8,8 @@ Semantix is a local-first semantic-cache laboratory. The explicitly named develo
 
 ## Supported versions
 
-| Version | Supported |
-|---|:---:|
-| `main` branch | Yes |
-| Latest tagged release, when available | Yes |
-| Older releases and historical commits | No |
-| Third-party forks | No |
+No version, including `main`, has guaranteed security support or patches.
+Private reports may go unanswered during the pause.
 
 ## Reporting a vulnerability
 
