@@ -4,7 +4,9 @@
 
 # Contributing to Semantix
 
-Thank you for taking the time to improve Semantix.
+Active development is indefinitely paused. These instructions remain available
+for independent experiments and forks. Responses, contribution reviews, merges
+and releases are not guaranteed.
 
 Semantix is a local-first semantic-cache laboratory built to make cache
 decisions, provider behavior, latency, and quality trade-offs observable.
@@ -408,8 +410,6 @@ each pull request.
 
 Screenshots are encouraged for visible frontend changes. Reproducible benchmark
 output is required for performance claims.
-
-Draft pull requests are welcome for early architectural feedback.
 
 ## AI-assisted contributions
 

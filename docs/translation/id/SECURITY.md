@@ -8,12 +8,8 @@ Semantix adalah laboratorium semantic-cache local-first. Development stack yang 
 
 ## Versi yang didukung
 
-| Version                               | Supported |
-| ------------------------------------- | :-------: |
-| `main` branch                         |    Yes    |
-| Latest tagged release, when available |    Yes    |
-| Older releases and historical commits |     No    |
-| Third-party forks                     |     No    |
+Tidak ada jaminan dukungan keamanan atau perbaikan untuk versi mana pun,
+termasuk `main`. Laporan pribadi mungkin tidak mendapat tanggapan.
 
 ## Melaporkan vulnerability
 

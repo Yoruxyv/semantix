@@ -8,7 +8,53 @@ Semantix has separate development and hardened deployment paths. The development
 
 ## Prerequisites
 
-Install Git, a local Docker Desktop or Docker CLI/Engine 23+ (API 1.42+) with Compose 2.20+, and Python 3.11–3.14 for the recommended development launcher. The launcher uses only Python's standard library; backend dependencies stay in Docker. [uv](https://docs.astral.sh/uv/guides/scripts/) can invoke it without a host backend environment. The advanced Docker-only path and hardened deployment do not require host Python. Hosted providers require their own credentials.
+Install Git, a local Docker Desktop or Docker CLI/Engine 23+ (API 1.42+) with Compose 2.20+, and Python 3.11–3.14 for the recommended development launcher. The launcher uses only Python's standard library; backend dependencies stay in Docker. [uv](https://docs.astral.sh/uv/guides/scripts/) can invoke it without a host backend environment. Direct Compose needs no host Python. The optional password generation examples use Python or you can use a password manager to generate a long URL-safe password. Hosted providers require their own credentials.
+
+## Choose a dashboard storage backend
+
+The embedded Python library and the **optional dashboard/server** have
+different setup paths. The server implements five `CACHE_BACKEND` values;
+support in the server does **not** mean a development Compose service or
+hardened deployment has been certified for every value.
+
+| Backend | Development Compose | `scripts/dev.py up` | Native server | Required action |
+| --- | --- | --- | --- | --- |
+| `memory` | Yes | Yes | Yes | No database; entries disappear on restart |
+| `pgvector` | `--profile pgvector` | Yes, with owned-volume safeguards | Yes | Separate runtime login and explicit migration/setup |
+| `redis` | `--profile redis` | Yes, with owned-volume safeguards | Yes | Explicit Redis binding initialization |
+| `sqlite` | Not configured | Rejected | Yes, **one process** | Supported linked SQLite, private absolute path and explicit setup |
+| `mysql` | Not certified | Rejected | Yes | MySQL Community 8.4.x, verified TLS, distinct credentials and explicit setup |
+
+Valkey uses the `redis` backend and the same RedisStore interface;
+Valkey deployment compatibility is not implied for all versions or topologies.
+See [full compatibility and lifecycle details](platform-storage.md#deployment-support-matrix).
+The existing hardened Compose topology is PostgreSQL-based; it does not
+certify arbitrary backend substitutions.
+
+## Choose a launch method
+
+1. **Direct Docker Compose:** use [the memory quick start](#direct-docker-compose),
+   or first initialize storage for the matching persistent profile.
+2. **Python launcher:** use [the guarded development launcher](#recommended-development-launcher).
+   It orchestrates Compose and does not support SQLite/MySQL.
+3. **Native backend + frontend:** follow [native SQLite/MySQL setup](#native-server-sqlite-or-mysql)
+   and the [local toolchains](#local-toolchains).
+
+## Environment and secret boundaries
+
+| File or setting | Used by | Important rule |
+| --- | --- | --- |
+| `apps/server/.env` | Development Compose backend; native server settings when run from `apps/server` | Copy the example only if absent; keep passwords and API tokens server-side |
+| `.env.production` | Hardened Compose interpolation from `.env.production.example` | Replace placeholders; never commit deployment secrets |
+| `apps/web/.env` and `VITE_API_BASE_URL` | Native Vite browser frontend | The API URL is browser-visible; **never** use `VITE_*` for secrets |
+| `BACKEND_PORT` / `FRONTEND_PORT` | Development Compose published ports | Backend API origin and `ALLOWED_ORIGINS` must match |
+
+The example files contain placeholders, not credentials. Use
+[provider instructions](providers.md) for real inference and
+[the storage guide](platform-storage.md) for database initialization.
+The development Dockerfiles use source bind mounts, hot reload and
+local-only ports. They are **not** production-built or registry-pulled
+standalone application images.
 
 ## Local development
 
@@ -17,7 +63,7 @@ Clone the repository and create the backend environment file:
 ```bash
 git clone https://github.com/Yoruxyv/semantix.git
 cd semantix
-cp apps/server/.env.example apps/server/.env
+test -e apps/server/.env || cp apps/server/.env.example apps/server/.env
 ```
 
 Windows PowerShell:
@@ -25,7 +71,7 @@ Windows PowerShell:
 ```powershell
 git clone https://github.com/Yoruxyv/semantix.git
 Set-Location semantix
-Copy-Item apps\server\.env.example apps\server\.env
+if (-not (Test-Path apps/server/.env)) { Copy-Item apps/server/.env.example apps/server/.env }
 ```
 
 For a credential-free mock development configuration, set:
@@ -45,6 +91,13 @@ For hosted or local inference, choose the embedding and generation providers in
 [Providers](providers.md) before starting the stack. Mock responses are example
 output, not production answers. The first Docker build can download images and
 dependencies; the mock providers make no AI API calls.
+
+**Already have an API key?** The example selects Hugging Face. Edit the existing
+fields in `apps/server/.env` before startup. For OpenAI with memory, use just
+the first six provider and OpenAI lines in [step 1](#postgresql--openai-direct-compose-walkthrough)
+and keep `CACHE_BACKEND=memory` and the other local settings above. For other
+services, see [provider configuration](providers.md). Real requests may incur
+charges. Rerun the same `up` command after edits to recreate affected containers.
 
 ### Recommended: development launcher
 
@@ -78,7 +131,9 @@ and external URLs receive validation only: the launcher never resets data,
 rotates an existing password, adopts an unmarked schema, or creates a missing
 binding in existing storage. No fallback or automatic replay of failed setup occurs.
 
-### Advanced: direct Docker Compose
+<a id="advanced-direct-docker-compose"></a>
+
+### Direct Docker Compose
 
 For the memory configuration above, Git and Docker are sufficient:
 
@@ -88,7 +143,7 @@ docker compose -f docker-compose.dev.yml up --build -d --wait --wait-timeout 120
 
 Compose 2.20+ can also use `docker compose up --build -d --wait --wait-timeout 120 backend frontend`.
 These commands do not derive profiles from `CACHE_BACKEND` or provision storage.
-Persistent storage requires the matching profile and successful
+Bundled persistent services require the matching profile and successful
 [explicit operator setup](#development-with-persistent-storage) before applications start.
 
 All published development ports bind to `127.0.0.1` by default:
@@ -101,7 +156,10 @@ All published development ports bind to `127.0.0.1` by default:
 | Liveness | <http://localhost:8000/health> |
 | Readiness | <http://localhost:8000/ready> |
 
-Open the frontend and run a Monitor query. The [product tour](../../README.md#product-tour)
+In Monitor, send a new prompt twice in Normal mode in the same namespace.
+On an empty cache, check for a miss followed by a hit with generation skipped.
+If this fails, check `/ready`, port conflicts, the browser origin in
+`ALLOWED_ORIGINS`, provider model access and embedding dimensions. The [product tour](../../README.md#product-tour)
 shows the current Cache Inspector, Evaluations, and Observability views. For
 requests from a Python application, continue with the [Python SDK](../../packages/client/README.md).
 
@@ -119,11 +177,47 @@ Docker Desktop can share the repository drive, then recreate the affected
 service. Inspect idle usage with `docker stats --no-stream`. Do not expose the
 development stack to an untrusted network.
 
+### Docker operations
+
+Run from the repository root. These commands use the memory backend;
+for persistent storage add the matching `--profile pgvector` or
+`--profile redis` **after completing explicit initialization**.
+
+```bash
+docker compose -f docker-compose.dev.yml config --quiet
+docker compose -f docker-compose.dev.yml build backend frontend
+docker compose -f docker-compose.dev.yml up -d --wait --wait-timeout 120 backend frontend
+docker compose -f docker-compose.dev.yml ps
+docker compose -f docker-compose.dev.yml logs --tail 80 backend
+docker compose -f docker-compose.dev.yml exec backend python --version
+docker compose -f docker-compose.dev.yml down
+```
+
+For container labels and state without revealing secrets, obtain an ID
+with `docker compose -f docker-compose.dev.yml ps -q backend`, then
+use `docker inspect --format '{{json .Config.Labels}}' <container-id>`
+or `docker inspect --format '{{.State.Status}}' <container-id>`.
+In PowerShell, use `Invoke-WebRequest http://localhost:8000/health`
+and `Invoke-WebRequest http://localhost:8000/ready` to verify API
+liveness and backend readiness (HTTP 200). `/ready` may return 503
+when configured storage is unavailable. For a browser, open
+`http://localhost:4173`; API documentation is at
+`http://localhost:8000/docs`.
+
+**Safe cleanup:** `down` removes development containers and networks,
+not named volumes. Do **not** add `--volumes` to routine cleanup; it
+deletes PostgreSQL/Redis named-volume data. Development Compose
+includes bind-mounted source and is not a production image test.
+
 ### Development with persistent storage
 
-The dashboard supports `memory`, `pgvector` and `redis`. SQLite and MySQL
-remain embedded-package choices, not dashboard backends. PostgreSQL is also
-required by `EVALUATION_DATASET_STORAGE=postgres`,
+The **FastAPI server and its React dashboard** support `memory`, `pgvector`,
+`redis`, `sqlite` and `mysql` through the same API. SQLite/MySQL are
+supported native-server backends, **not** bundled/certified Compose
+deployments.
+This section describes **Compose/launcher persistence** (`pgvector`
+and `redis`); SQLite and MySQL require the separate native path below.
+PostgreSQL is also required by `EVALUATION_DATASET_STORAGE=postgres`,
 `EVALUATION_RUN_HISTORY_STORAGE=postgres` or `COORDINATION_BACKEND=postgres`,
 even with memory or Redis cache; configure their existing retention/capacity
 requirements in `apps/server/.env`.
@@ -144,6 +238,13 @@ CACHE_BACKEND=pgvector
 DATABASE_URL=postgresql://semantix_runtime:replace-runtime-password@postgres:5432/semantix
 DATABASE_MIGRATION_MODE=external
 ```
+
+For external PostgreSQL, replace the example
+`postgresql://replace-user:replace-password@postgres.example.invalid:5432/replace-database`.
+In order, supply the restricted runtime user, password, host reachable from the
+backend, port and database name from your database administrator. Provision
+pgvector and the schema before startup. Omit the local profile for an external
+database. Inside a container, `localhost` refers to that container.
 
 `semantix_runtime` is the restricted application login. For a volume created by
 this launcher, it creates that role with the configured password, then runs the
@@ -171,6 +272,113 @@ For advanced direct Compose setup, follow the ordered
 It covers separate runtime/migration accounts, explicit setup, preserved legacy
 data and starting the applications only after setup succeeds.
 
+#### PostgreSQL + OpenAI: direct Compose walkthrough
+
+This is a **trusted-local development** example using the bundled PostgreSQL
+service, not a hardened deployment. Follow these steps in order, from the
+repository root; do not run the backend before the restricted login and schema
+are initialized. The browser UI works with the selected cache through the
+same FastAPI endpoints; it does not require a backend-specific React build.
+
+1. If `apps/server/.env` does not exist, copy `apps/server/.env.example` to
+   that path. Do not overwrite an existing environment file. An OpenAI API
+   key comes from your own account/project on the **OpenAI API platform**;
+   it is **not** a PostgreSQL password or a ChatGPT subscription credential.
+   Check that the key can access your chosen embedding and generation models.
+   In the **untracked server-side** `apps/server/.env`, set these fields,
+   replacing every `replace-*` value with real values:
+
+   ```env
+   EMBEDDING_PROVIDER=openai
+   GENERATION_PROVIDER=openai
+   OPENAI_API_KEY=replace-with-your-openai-api-key
+   OPENAI_BASE_URL=https://api.openai.com/v1
+   OPENAI_EMBEDDING_MODEL=replace-with-your-embedding-model
+   OPENAI_GENERATION_MODEL=replace-with-your-generation-model
+   OPENAI_EMBEDDING_DIMENSIONS=replace-with-exact-positive-integer
+   CACHE_BACKEND=pgvector
+   DATABASE_URL=postgresql://semantix_runtime:replace-with-your-runtime-password@postgres:5432/semantix
+   DATABASE_MIGRATION_MODE=external
+   EVALUATION_DATASET_STORAGE=session
+   EVALUATION_RUN_HISTORY_STORAGE=disabled
+   COORDINATION_BACKEND=memory
+   AUTH_MODE=disabled
+   ```
+
+   Determine the exact embedding dimensions from the model's API contract;
+   the example's dimension placeholder is **not** a valid integer. Keep
+   `OPENAI_API_KEY` and database secrets out of `VITE_*`, frontend files and
+   Git. Actual provider calls may incur charges. See [OpenAI configuration](providers.md#openai).
+
+2. PostgreSQL credentials are **separate from OpenAI**. The bundled **development**
+   Compose file creates database `semantix` and a local bootstrap account
+   `semantix` (demo password `semantix` in `docker-compose.dev.yml`).
+   This bootstrap account is privileged and must **never** be placed in
+   `DATABASE_URL`. Generate a different URL-safe runtime password with
+   `python -c "import secrets; print(secrets.token_urlsafe(32))"`, enter it in
+   `DATABASE_URL` in place of `replace-with-your-runtime-password`, and retain
+   it privately for the role setup below. Within Docker, use `postgres:5432`;
+   on the host the published development database port is usually `127.0.0.1:5433`.
+   Existing volumes may have **different existing credentials**: do not reset
+   their passwords or assume the demo account is available.
+
+3. Start **only PostgreSQL**, not the application:
+
+   ```powershell
+   docker compose -f docker-compose.dev.yml --profile pgvector up -d --wait --wait-timeout 60 postgres
+   docker compose -f docker-compose.dev.yml --profile pgvector exec postgres psql -X --set ON_ERROR_STOP=1 --username semantix --dbname semantix
+   ```
+
+   At the `psql` prompt, **only if `semantix_runtime` does not already exist**,
+   run the following. At `\password`, type the same secret you placed in
+   `DATABASE_URL`; input is hidden. If the role already exists, stop and
+   verify its current password/privileges rather than changing it blindly.
+
+   ```sql
+   CREATE ROLE semantix_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
+   GRANT CONNECT ON DATABASE semantix TO semantix_runtime;
+   \password semantix_runtime
+   \q
+   ```
+
+4. Run the **separate operator migration** before the backend starts.
+   On PowerShell, prepare its one-time connection without putting the
+   bootstrap password into a command or shell history:
+
+   ```powershell
+   # Use a fresh PowerShell session.
+   try {
+       $env:DATABASE_RUNTIME_ROLE = 'semantix_runtime'
+       $bootstrap = [pscredential]::new('semantix', (Read-Host 'PostgreSQL development bootstrap password' -AsSecureString))
+       $env:MIGRATION_DATABASE_URL = 'postgresql://semantix:' + [uri]::EscapeDataString($bootstrap.GetNetworkCredential().Password) + '@postgres:5432/semantix'
+       docker compose -f docker-compose.dev.yml --profile pgvector run --rm --no-deps --build -e DATABASE_MIGRATION_MODE=external -e MIGRATION_DATABASE_URL -e DATABASE_RUNTIME_ROLE backend python -m app.infrastructure.migrate
+       if ($LASTEXITCODE -ne 0) { throw 'Migration failed' }
+   } finally {
+       Remove-Item Env:\MIGRATION_DATABASE_URL, Env:\DATABASE_RUNTIME_ROLE -ErrorAction SilentlyContinue
+       Remove-Variable bootstrap -ErrorAction SilentlyContinue
+   }
+   ```
+
+   Use the actual bootstrap credentials for your **own** volume; the
+   authority above is local development only. If migration fails or is
+   interrupted, inspect storage state before retrying. Do not substitute the
+   bootstrap URL for the restricted application `DATABASE_URL`.
+
+5. After successful migration, launch and verify:
+
+   ```powershell
+   docker compose -f docker-compose.dev.yml --profile pgvector up --build -d --wait --wait-timeout 120 postgres backend frontend
+   docker compose -f docker-compose.dev.yml --profile pgvector ps
+   docker compose -f docker-compose.dev.yml --profile pgvector logs --tail 80 backend
+   Invoke-WebRequest http://localhost:8000/ready
+   ```
+
+   Open `http://localhost:4173` and use Monitor to test the selected providers.
+   `/ready` checks storage dependencies, **not** whether your OpenAI key or
+   model selection can successfully complete a real API request. Keep
+   `AUTH_MODE=disabled` strictly local; use the separate
+   [hardened deployment guide](../operations/deployment.md) for shared access.
+
 #### Redis configuration
 
 For the project's local standalone Redis service:
@@ -186,6 +394,18 @@ or contents. The local profile retains AOF and `noeviction`. Other Redis URLs
 require prior explicit setup and their existing ACL/TLS policy; the launcher
 does not convert `rediss` to plaintext. See
 [Redis operator setup](platform-storage.md#redis-setup-permissions-and-recovery).
+
+For direct Compose with a **fresh local Redis volume**, run each command only
+after the previous step succeeds. This unauthenticated URL is specific to the
+bundled development service. On restart, skip initialization and repeat the
+last command. For external Valkey 9.1.2, use your own URL and the operator
+instructions above without the local profile.
+
+```bash
+docker compose -f docker-compose.dev.yml --profile redis up -d --wait --wait-timeout 60 redis
+docker compose -f docker-compose.dev.yml --profile redis run --rm --no-deps --build -e REDIS_INITIALIZATION_URL=redis://redis:6379/0 backend python -m app.cache.infrastructure.setup
+docker compose -f docker-compose.dev.yml --profile redis up --build -d --wait --wait-timeout 120 redis backend frontend
+```
 
 #### Shutdown and recovery
 
@@ -230,36 +450,90 @@ Changing `BACKEND_PORT` also configures Vite's API URL. If changing
 not certify hosted providers, production TLS, or prevent a Docker administrator
 from modifying resources concurrently. Hardened deployment remains separate.
 
+### Native server: SQLite or MySQL
+
+This is a **native single-host server** procedure, not a promise of a
+SQLite/MySQL development Compose profile or hardened multi-replica
+certification. For the backend, install
+[uv](https://docs.astral.sh/uv/getting-started/installation/), then
+from `apps/server` prepare the locked environment:
+
+```bash
+cd apps/server
+```
+
+Copy `apps/server/.env.example` to `apps/server/.env` if absent,
+set mock providers (or configured real providers), select exactly one
+`CACHE_BACKEND` and use **server-side** storage credentials only.
+Native process environment variables must match the `.env` file
+used for both setup and runtime. After operator prerequisites, use
+**one** of the following setups from `apps/server`:
+
+**SQLite**, with a supported linked SQLite library and private
+absolute `CACHE_SQLITE_PATH`:
+
+```bash
+uv sync --locked
+uv run --locked python -m app.cache.infrastructure.sqlite_setup
+uv run --locked uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
+```
+
+**MySQL**, with verified TLS, pre-provisioned database, and separate
+operator setup authority:
+
+```bash
+uv sync --locked --extra mysql
+uv run --locked --extra mysql python -m app.cache.infrastructure.mysql_setup
+```
+
+After successful setup, clear both setup variables from the shell. Start the server without operator credentials.
+
+```bash
+uv run --locked --extra mysql uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
+```
+
+Run only the setup command for the selected backend. For SQLite,
+do **not** use `--reload`, multiple workers, network storage or an
+ephemeral file path. MySQL setup requires independent
+`CACHE_MYSQL_SETUP_USER` and `CACHE_MYSQL_SETUP_PASSWORD` supplied to
+the operator command only; remove them before runtime. Confirm
+the [SQLite restrictions](platform-storage.md#sqlite-explicit-local-setup-and-bounded-shutdown)
+or [MySQL prerequisites](platform-storage.md#mysql-explicit-setup-and-owned-connections)
+before running any command. Other PostgreSQL-backed features may
+still require separate migration/setup even with SQLite/MySQL cache.
+
+To use the browser dashboard, start the Vite frontend separately
+using the [local toolchain](#local-toolchains); use only the public
+API origin (`VITE_API_BASE_URL=http://localhost:8000`) in its environment.
+Native setup does not replace production security configuration.
+
 ### Local toolchains
 
-Backend:
+Backend for the memory demo only. Use the commands above for SQLite or MySQL.
 
 ```bash
 cd apps/server
 uv sync --locked --extra dev
-source .venv/bin/activate
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-```
-
-Windows PowerShell activation:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
+uv run --locked --extra dev uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) before
 using the local backend workflow. The checked-in lock keeps local, CI, and
 container dependency resolution aligned.
 
-Frontend:
+Frontend in a second terminal from the repository root with Node.js 24 and npm.
+Copy `apps/web/.env.example` to `apps/web/.env` if absent. Use this command
+to keep Vite on loopback.
 
 ```bash
 cd apps/web
 npm ci
-npm run dev
+npm exec -- vite --host 127.0.0.1
 ```
 
-Set `VITE_API_BASE_URL=http://localhost:8000` in `apps/web/.env` for local Vite development.
+Open <http://127.0.0.1:4173>. Stop both processes with Ctrl+C. To restart,
+repeat only the Uvicorn and Vite commands. SQLite files and MySQL data
+survive process shutdown, subject to retention and TTL.
 
 ## Hardened deployment
 
@@ -317,7 +591,7 @@ Hardened deployment:
 docker compose --env-file .env.production -f docker-compose.prod.yml down
 ```
 
-Named volumes are preserved. Adding `--volumes` permanently removes PostgreSQL data.
+Named volumes are preserved. Adding `--volumes` permanently removes PostgreSQL and Redis volume data.
 
 ## Quality checks
 

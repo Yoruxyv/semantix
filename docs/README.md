@@ -4,8 +4,8 @@ Start with **semantix-cache** for embedded/in-process Python caching. It require
 no Semantix server. The root [README](../README.md) explains the unpublished
 0.1.0 install path and a credential-free MemoryStore example.
 
-The official server/workbench is optional. semantix-client is the maintained
-reference HTTP client for that server, not the first public PyPI target.
+The official server/workbench is optional. semantix-client is a reference
+HTTP client for that server.
 
 Choose a path: [embed Python caching](#embedded-python-library),
 [use the optional HTTP products](#optional-serverworkbench-and-http-client),
@@ -21,7 +21,7 @@ live in [reference/](reference/), and procedures/evidence workflows in
 | Guide | Use it for |
 | --- | --- |
 | [Cache package](../packages/cache/README.md) | First use, policies, results, lifecycle and canonical 0.1.x compatibility |
-| [Embedded providers](embedded/providers.md) | Maintained adapters, optional extras and custom embedding/generation |
+| [Embedded providers](embedded/providers.md) | Bundled adapters, optional extras and custom embedding/generation |
 | [Provider live verification](operations/provider-live-verification.md) | Opt-in embedded-provider receipts, exact model/source scope, cleanup and evidence limits |
 | [Context identity and migration](embedded/context-identity-and-migration.md) | Explicit scopes, embedding revisions, offline recipes and safe migration |
 | [Embedded storage](embedded/storage.md) | Memory, SQLite, MySQL, PostgreSQL/pgvector, Redis and application-owned databases |

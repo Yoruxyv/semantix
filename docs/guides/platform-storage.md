@@ -7,6 +7,37 @@ the server keeps no parallel cache entries, vectors, revisions, expiry or LRU
 index. Evaluations create a separate run-local MemoryStore and never use this live
 store. Similarity matching is unchanged; see [accuracy limitations](../reference/semantic-accuracy-limitations.md).
 
+## Deployment support matrix
+
+These rows distinguish *implemented server storage* from the available
+development orchestration and the **currently documented** hardened
+Compose topology. A supported native backend is not automatically
+certified for public, multi-worker or multi-replica operation.
+
+| `CACHE_BACKEND` | Server implementation | Dev Compose | `dev.py` | Native server | Hardened Compose |
+| --- | --- | --- | --- | --- | --- |
+| `memory` | Yes | Yes | Yes | Yes | Not the hardened cache topology |
+| `pgvector` | Yes | Profile + setup | Guarded setup | Operator setup | Existing PostgreSQL topology |
+| `redis` | Yes | Profile + initialization | Guarded setup | Operator initialization | Not certified |
+| `sqlite` | Yes | Not configured | Rejected | Single process, private local disk | Not certified |
+| `mysql` | Yes | Not certified | Rejected | Verified TLS + explicit setup | Not certified |
+
+The React dashboard uses the FastAPI server API and is independent of the
+selected official store. SQLite/MySQL therefore work with the dashboard
+**when that server is correctly configured and started natively**; their
+bundled Compose deployments remain unsupported/uncertified.
+
+The development Compose `pgvector` profile starts PostgreSQL and the
+`redis` profile starts Redis Open Source. Valkey reuses the `redis`
+selection, but the project does not ship a separate Valkey Compose
+profile or certify arbitrary Valkey versions.
+
+For actionable launch steps start with
+[Getting started](getting-started.md#choose-a-dashboard-storage-backend).
+Never reuse bootstrap credentials as normal runtime credentials.
+External/previously initialized storage requires operator verification;
+the development launcher does not adopt or reset it.
+
 ## Choose and configure
 
 | Selection | Required configuration | Setup and lifecycle |
